@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Iris Classifier — KNN Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1117;color:#e6edf3;font-family:'Courier New',monospace;min-height:100vh}
+  header{background:#161b22;border-bottom:1px solid #21262d;padding:18px 32px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:20px;font-weight:700;color:#58a6ff;letter-spacing:1px}
+  header span{font-size:13px;color:#8b949e}
+  .badge{background:#1f3a5f;color:#58a6ff;font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid #58a6ff44}
+  main{padding:24px 32px;max-width:1400px;margin:0 auto}
+  .scorecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:28px}
+  .card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:16px 18px}
+  .card .label{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .card .value{font-size:22px;font-weight:700;color:#3fb950}
+  .card .value.blue{color:#58a6ff}
+  .card .value.purple{color:#bc8cff}
+  .card .value.orange{color:#f0883e}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+  .panel{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:20px}
+  .panel h2{font-size:13px;color:#58a6ff;font-weight:700;letter-spacing:1px;margin-bottom:16px;text-transform:uppercase}
+  canvas{display:block}
+  .cm-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  .cm-table th{color:#8b949e;font-weight:400;padding:6px 10px;text-align:center;font-size:11px}
+  .cm-table td{text-align:center;padding:8px 10px;border-radius:4px;font-weight:700;font-size:15px}
+  .cm-high{background:#1d4a2a;color:#3fb950}
+  .cm-zero{background:#161b22;color:#444c56}
+  .cm-miss{background:#3d2a1a;color:#f0883e}
+  .report-table{width:100%;border-collapse:collapse;font-size:12px}
+  .report-table th{color:#8b949e;padding:6px 10px;text-align:right;font-weight:400;font-size:11px;border-bottom:1px solid #21262d}
+  .report-table th:first-child{text-align:left}
+  .report-table td{padding:7px 10px;text-align:right;border-bottom:1px solid #21262d22}
+  .report-table td:first-child{text-align:left;color:#bc8cff;font-weight:700}
+  .tag{display:inline-block;background:#1f2d1f;color:#3fb950;border:1px solid #3fb95044;border-radius:4px;padding:2px 8px;font-size:11px;margin:3px 2px}
+  footer{text-align:center;padding:20px;color:#444c56;font-size:11px;border-top:1px solid #21262d;margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🌸 Iris Classifier — KNN Dashboard</h1>
+    <span>DecodeLabs Internship &nbsp;|&nbsp; Project 2 &nbsp;|&nbsp; Batch 2026</span>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge">KNN</span>
+    <span class="badge">scikit-learn</span>
+    <span class="badge">150 samples</span>
+    <span class="badge">3 classes</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Scorecards -->
+  <div class="scorecards">
+    <div class="card"><div class="label">Accuracy</div><div class="value">96.67%</div></div>
+    <div class="card"><div class="label">F1 Score</div><div class="value">0.9666</div></div>
+    <div class="card"><div class="label">Best K</div><div class="value blue">1</div></div>
+    <div class="card"><div class="label">Train Size</div><div class="value purple">120</div></div>
+    <div class="card"><div class="label">Test Size</div><div class="value orange">30</div></div>
+    <div class="card"><div class="label">Features</div><div class="value blue">4</div></div>
+  </div>
+
+  <!-- Row 1: Scatter + Elbow + Confusion Matrix -->
+  <div class="grid">
+
+    <div class="panel">
+      <h2>Sepal Feature Space</h2>
+      <div style="position:relative;height:240px">
+        <canvas id="scatterChart" role="img" aria-label="Scatter plot of sepal length vs sepal width for 3 iris classes"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Elbow Curve — Best K</h2>
+      <div style="position:relative;height:240px">
+        <canvas id="elbowChart" role="img" aria-label="F1 score vs K value elbow curve, best K is 1"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Confusion Matrix</h2>
+      <table class="cm-table">
+        <thead>
+          <tr>
+            <th></th><th>Setosa</th><th>Versicolor</th><th>Virginica</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th style="text-align:left;color:#8b949e;font-size:11px">Setosa</th>
+            <td class="cm-high">10</td><td class="cm-zero">0</td><td class="cm-zero">0</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;color:#8b949e;font-size:11px">Versicolor</th>
+            <td class="cm-zero">0</td><td class="cm-high">10</td><td class="cm-zero">0</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;color:#8b949e;font-size:11px">Virginica</th>
+            <td class="cm-zero">0</td><td class="cm-miss">1</td><td class="cm-high">9</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:14px;font-size:11px;color:#8b949e">
+        1 Virginica misclassified as Versicolor — classes are naturally similar
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Correlation + Class Distribution -->
+  <div class="grid2">
+
+    <div class="panel">
+      <h2>Feature Correlation Heatmap</h2>
+      <div style="position:relative;height:260px">
+        <canvas id="correlationChart" role="img" aria-label="Heatmap of feature correlations"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Class Distribution</h2>
+      <div style="position:relative;height:260px">
+        <canvas id="distChart" role="img" aria-label="Bar chart of class distribution, 50 samples each"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Row 3: Classification Report -->
+  <div class="panel">
+    <h2>Classification Report</h2>
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Setosa</td><td>1.00</td><td>1.00</td><td>1.00</td><td>10</td></tr>
+        <tr><td>Versicolor</td><td>0.91</td><td>1.00</td><td>0.95</td><td>10</td></tr>
+        <tr><td>Virginica</td><td>1.00</td><td>0.90</td><td>0.95</td><td>10</td></tr>
+        <tr style="border-top:1px solid #21262d">
+          <td style="color:#58a6ff">Weighted Avg</td><td>0.97</td><td>0.97</td><td>0.97</td><td>30</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:16px">
+      <span class="tag">Sepal Length</span>
+      <span class="tag">Sepal Width</span>
+      <span class="tag">Petal Length</span>
+      <span class="tag">Petal Width</span>
+    </div>
+  </div>
+
+</main>
+
+<footer>DecodeLabs Internship · Project 2 · Batch 2026 · KNN Iris Classifier</footer>
+
+<script>
+// ── Scatter Chart (Sepal) ──────────────────────────────────────────────────
+const setosaX=[5.1,4.9,4.7,4.6,5,5.4,4.6,5,4.4,4.9];
+const setosaY=[3.5,3,3.2,3.1,3.6,3.9,3.4,3.4,2.9,3.1];
+const versiX=[7,6.4,6.9,5.5,6.5,5.7,6.3,4.9,6.6,5.2];
+const versiY=[3.2,3.2,3.1,2.3,2.8,2.8,3.3,2.4,2.9,2.7];
+const virgiX=[6.3,5.8,7.1,6.3,6.5,7.6,4.9,7.3,6.7,7.2];
+const virgiY=[3.3,2.7,3,2.9,3,3,2.5,2.9,2.5,3.6];
+
+new Chart(document.getElementById('scatterChart'),{
+  type:'scatter',
+  data:{datasets:[
+    {label:'Setosa',data:setosaX.map((x,i)=>({x,y:setosaY[i]})),backgroundColor:'#58a6ff',pointRadius:5,pointHoverRadius:7},
+    {label:'Versicolor',data:versiX.map((x,i)=>({x,y:versiY[i]})),backgroundColor:'#3fb950',pointRadius:5,pointHoverRadius:7},
+    {label:'Virginica',data:virgiX.map((x,i)=>({x,y:virgiY[i]})),backgroundColor:'#bc8cff',pointRadius:5,pointHoverRadius:7}
+  ]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#8b949e',boxWidth:10,font:{size:11}}}},
+    scales:{
+      x:{title:{display:true,text:'Sepal Length (cm)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+      y:{title:{display:true,text:'Sepal Width (cm)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#21262d'}}
+    }
+  }
+});
+
+// ── Elbow Chart ───────────────────────────────────────────────────────────
+const ks=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+const f1s=[0.9666,0.9333,0.9666,0.9333,0.9666,0.9333,0.9666,0.9333,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666,0.9666];
+
+new Chart(document.getElementById('elbowChart'),{
+  type:'line',
+  data:{
+    labels:ks,
+    datasets:[{
+      label:'Weighted F1',data:f1s,
+      borderColor:'#58a6ff',backgroundColor:'#58a6ff22',
+      pointBackgroundColor:ks.map(k=>k===1?'#f0883e':'#58a6ff'),
+      pointRadius:ks.map(k=>k===1?7:4),
+      tension:0.2,fill:true
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      annotation:{annotations:{line1:{type:'line',xMin:1,xMax:1,borderColor:'#3fb950',borderWidth:2,borderDash:[5,4],label:{content:'Best K=1',enabled:true,color:'#3fb950',font:{size:11}}}}}
+    },
+    scales:{
+      x:{title:{display:true,text:'K',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+      y:{title:{display:true,text:'F1 Score',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#21262d'},min:0.93,max:0.97}
+    }
+  }
+});
+
+// ── Correlation Heatmap (Matrix via bar workaround) ───────────────────────
+// We render as a styled HTML table for accuracy
+const corrPanel = document.getElementById('correlationChart').parentElement;
+corrPanel.innerHTML = `
+<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px">
+  <thead>
+    <tr>
+      <th style="color:#8b949e;font-size:10px;padding:6px;font-weight:400"></th>
+      <th style="color:#8b949e;font-size:10px;padding:6px;font-weight:400;text-align:center">sepal len</th>
+      <th style="color:#8b949e;font-size:10px;padding:6px;font-weight:400;text-align:center">sepal wid</th>
+      <th style="color:#8b949e;font-size:10px;padding:6px;font-weight:400;text-align:center">petal len</th>
+      <th style="color:#8b949e;font-size:10px;padding:6px;font-weight:400;text-align:center">petal wid</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${[
+      ['sepal len', ['1.00',null,null,null]],
+      ['sepal wid', ['-0.12','1.00',null,null]],
+      ['petal len', ['0.87','-0.43','1.00',null]],
+      ['petal wid', ['0.82','-0.37','0.96','1.00']]
+    ].map(([row,vals])=>`
+      <tr>
+        <td style="color:#8b949e;font-size:10px;padding:6px;white-space:nowrap">${row}</td>
+        ${vals.map(v=>{
+          if(v===null) return '<td></td>';
+          const n=parseFloat(v);
+          const r=n>0.5?'#1d4a2a':n<-0.2?'#3d2318':'#21262d';
+          const c=n>0.5?'#3fb950':n<-0.2?'#f0883e':'#8b949e';
+          return `<td style="background:${r};color:${c};text-align:center;padding:10px 6px;border-radius:4px;font-weight:700">${v}</td>`;
+        }).join('')}
+      </tr>`
+    ).join('')}
+  </tbody>
+</table>`;
+
+// ── Class Distribution ────────────────────────────────────────────────────
+new Chart(document.getElementById('distChart'),{
+  type:'bar',
+  data:{
+    labels:['Setosa','Versicolor','Virginica'],
+    datasets:[{
+      label:'Samples',
+      data:[50,50,50],
+      backgroundColor:['#58a6ff','#3fb950','#bc8cff'],
+      borderRadius:6,borderSkipped:false
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+      y:{ticks:{color:'#8b949e'},grid:{color:'#21262d'},beginAtZero:true,max:60}
+    }
+  }
+});
+</script>
+</body>
+</html>
